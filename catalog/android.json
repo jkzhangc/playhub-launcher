@@ -1,0 +1,43 @@
+{
+  "format": "playhub-catalog-v1",
+  "version": 3,
+  "games": [
+    {
+      "id": "1",
+      "name": "野比大雄的生化危机l3d重制版",
+      "developer": "剑客",
+      "version": "0.44",
+      "version_code": 43,
+      "category": "arpg、类求生之路",
+      "summary": "支持多人联机游玩的野生",
+      "cover": "https://raw.githubusercontent.com/jkzhangc/playhub-launcher/main/catalog/images/e2d43414664e3dcb588d9734.png",
+      "description": "野比大雄的生化危机l3d重制版。使用godot制作。除了还原游戏机制外，还增加多人联机等新模式和机制。优化了原版一些操作和机制。",
+      "changelog": "",
+      "author_notes": "有bug请在qq群1125775141反馈，感谢游玩。",
+      "screenshots": [],
+      "system_requirements": "",
+      "platform": "android",
+      "auto_install": false,
+      "package_name": "com.jkzhangc.l3dre",
+      "sources": [
+        {
+          "label": "",
+          "type": "nutstore",
+          "url": "https://www.jianguoyun.com/p/DeV4Yt8QgZ_NDhjRkbIGIAA"
+        }
+      ],
+      "source": "https://www.jianguoyun.com/p/DeV4Yt8QgZ_NDhjRkbIGIAA",
+      "source_type": "nutstore"
+    }
+  ],
+  "merchandising": {
+    "weekly_ids": [],
+    "hero": {
+      "game_id": "",
+      "title": "发现下一段冒险",
+      "subtitle": "好游戏，值得被看见。",
+      "eyebrow": "本周编辑推荐",
+      "image": ""
+    }
+  }
+}
