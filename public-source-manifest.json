@@ -16,8 +16,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 9468,
-    "sha256": "ad5e27193570b37cb5aeb0a029e42dc062592a214f71ecc0aa1c56853adf9eb0"
+    "bytes": 9362,
+    "sha256": "cdfbb45d3c0bedd92475d930a6a6d810f59ec1486d494cb3eee260b130116fdc"
   },
   {
     "path": "android/.gitignore",
@@ -191,8 +191,8 @@
   },
   {
     "path": "android/gradlew.bat",
-    "bytes": 2966,
-    "sha256": "57931b17dd228e5c24dac90e815d0bf82477e831a4618dfab4136f5446b42a9f"
+    "bytes": 2872,
+    "sha256": "2209f919a22528af59a2af2ad97e8d056cca18e39f7d87aa3fd549a73b180150"
   },
   {
     "path": "android/settings.gradle",
@@ -251,18 +251,18 @@
   },
   {
     "path": "benchmark-results/github-large-benchmark.json",
-    "bytes": 3162,
-    "sha256": "e34d1e689baee3c0705cfb664dafc0279db8beccb424fd1b77ad37b2ce4287cd"
+    "bytes": 3060,
+    "sha256": "4be5929b580936452d8b1007f939cac8cec2927fb806a08a831d6dc9ef472d33"
   },
   {
     "path": "catalog/android.json",
-    "bytes": 1481,
-    "sha256": "5a195fb82607ae287138e9ac96a20585bb2eeb0124daf0ffb167af1fce764ab1"
+    "bytes": 1745,
+    "sha256": "66f99975ce40f0268a683fc8a1961a935f62108bff6f99e071cf62221f7174d1"
   },
   {
     "path": "catalog/catalog.json",
-    "bytes": 2606,
-    "sha256": "86cfcc3498b419d9510ad0002b57699e024b2b72c982a29856eb02fb19ba5765"
+    "bytes": 1741,
+    "sha256": "50ea0b9255846f378ab500b241a7438e017fff2aa0cf7a175defd145349faf6d"
   },
   {
     "path": "catalog/images/e2d43414664e3dcb588d9734.png",
@@ -276,8 +276,8 @@
   },
   {
     "path": "legal/Node-LICENSE.txt",
-    "bytes": 160555,
-    "sha256": "ed34dd8e3f0a78dbaf00d0444ce8e285b015b765379c2e17880455f70370f8e9"
+    "bytes": 157609,
+    "sha256": "5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace"
   },
   {
     "path": "legal/PlayHub-LICENSE.txt",
@@ -286,8 +286,8 @@
   },
   {
     "path": "legal/Playwright-LICENSE.txt",
-    "bytes": 11601,
-    "sha256": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb"
+    "bytes": 11399,
+    "sha256": "7fab1461b41970ff376f1c9303a637076bfaaeb71cd12dd3a1c44aaf59a1a2b9"
   },
   {
     "path": "legal/Playwright-NOTICE.txt",
@@ -296,18 +296,18 @@
   },
   {
     "path": "legal/Python-LICENSE.txt",
-    "bytes": 14086,
-    "sha256": "77121f04e144538c0d1a0eb896dd84151132e819d796f47cc4f914e7f44ca41e"
+    "bytes": 13809,
+    "sha256": "78b12c3a81360b357002334f0e70ea0e92eebf7a9b358805c03c48484945f3bb"
   },
   {
     "path": "legal/Qt-GPL-3.0.txt",
-    "bytes": 35821,
-    "sha256": "0b383d5a63da644f628d99c33976ea6487ed89aaa59f0b3257992deac1171e6b"
+    "bytes": 35147,
+    "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
   },
   {
     "path": "legal/Qt-LGPL-3.0.txt",
-    "bytes": 7816,
-    "sha256": "ea7d049c7705dc13afc202dd18e1827f3484f8212fd3fa7b82fc4a0c363432c9"
+    "bytes": 7651,
+    "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
   },
   {
     "path": "legal/android/commons-codec-1.17.1/META-INF/LICENSE.txt",
@@ -356,8 +356,8 @@
   },
   {
     "path": "legal/android/hamcrest-core-1.3/LICENSE.txt",
-    "bytes": 1509,
-    "sha256": "1cde867cab5c8e842929da5391cef98b4017314822270e934e8e2eef3767c666"
+    "bytes": 1482,
+    "sha256": "3810798072d089fb5e521688b868df0885f7e1b312b1e20c345be34c8e21f06a"
   },
   {
     "path": "legal/android/jsoup-1.18.3/META-INF/LICENSE",
@@ -376,8 +376,8 @@
   },
   {
     "path": "legal/libtorrent-LICENSE.txt",
-    "bytes": 9265,
-    "sha256": "cf49a9407ed980decc8323e8363f302532c770ad99630911f3b24f2c9a1ee43a"
+    "bytes": 9082,
+    "sha256": "34c359bb2297512ec3de21952ac668f1d981514fd63361ffdcca85294127ef6b"
   },
   {
     "path": "playhub/archive_formats.py",
@@ -471,8 +471,8 @@
   },
   {
     "path": "playhub/ui.py",
-    "bytes": 112421,
-    "sha256": "997af780e0e0e148d53e251b99129149af877c35acfc51395f93e8bce1caa90d"
+    "bytes": 111124,
+    "sha256": "8fe03e07fa5b5e3460d14c0507d893e54f3e34439250c2ce788117cdc253f850"
   },
   {
     "path": "release-notes.txt",
