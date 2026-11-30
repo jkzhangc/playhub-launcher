@@ -16,8 +16,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 9362,
-    "sha256": "cdfbb45d3c0bedd92475d930a6a6d810f59ec1486d494cb3eee260b130116fdc"
+    "bytes": 9405,
+    "sha256": "a25a42c40d77181127597ee2b26d7c9b89d095b128b09a57e4ed201b136e1630"
   },
   {
     "path": "android/.gitignore",
@@ -310,6 +310,21 @@
     "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
   },
   {
+    "path": "legal/android/PROVENANCE.md",
+    "bytes": 3607,
+    "sha256": "4968dd8c7231c2eb4c4fee82597ecd109c0b851645dd69f4cf03981e3dfe3c3c"
+  },
+  {
+    "path": "legal/android/annotations-13.0/LICENSE.txt",
+    "bytes": 11352,
+    "sha256": "8c1e966c7855fb54027bcaf6ebe7a43abe4785791e8cf9148c363761d493d097"
+  },
+  {
+    "path": "legal/android/asm-9.7/LICENSE.txt",
+    "bytes": 1580,
+    "sha256": "6597e6dc3f87409a0a5664bb264e88beeb85b3bb28ffe7b92ef989f0c3f08c5c"
+  },
+  {
     "path": "legal/android/commons-codec-1.17.1/META-INF/LICENSE.txt",
     "bytes": 11358,
     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
@@ -350,6 +365,11 @@
     "sha256": "73c3dd73ad54910699e4e364345798d083a9126b9799663d4bdce8d7468b7f66"
   },
   {
+    "path": "legal/android/desugar_jdk_libs-2.1.5/LICENSE",
+    "bytes": 19274,
+    "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+  },
+  {
     "path": "legal/android/desugar_jdk_libs_configuration-2.1.5/LICENSE",
     "bytes": 1491,
     "sha256": "68834f116f8ff545f05d14753357b620748156d60ee36b26beab4cb3f317efe4"
@@ -358,6 +378,16 @@
     "path": "legal/android/hamcrest-core-1.3/LICENSE.txt",
     "bytes": 1482,
     "sha256": "3810798072d089fb5e521688b868df0885f7e1b312b1e20c345be34c8e21f06a"
+  },
+  {
+    "path": "legal/android/jlibtorrent-2.1.3.0/LICENSE.md",
+    "bytes": 1092,
+    "sha256": "174d408f18e7c736eb8073a203e06e51080b62ca5915bcad6ec9e938407988f8"
+  },
+  {
+    "path": "legal/android/json-20240303/LICENSE",
+    "bytes": 16,
+    "sha256": "86cc84f1773e3318ba26fd61b3ae508a167df38b361695e105f6e499e7a2736f"
   },
   {
     "path": "legal/android/jsoup-1.18.3/META-INF/LICENSE",
@@ -370,9 +400,29 @@
     "sha256": "9648bb2891b9813970bddb68d4be8a5e6ec8280d0180a53dfb29236b579c55bb"
   },
   {
+    "path": "legal/android/kotlin-1.9.10/LICENSE.txt",
+    "bytes": 11358,
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "path": "legal/android/okhttp-4.12.0/LICENSE.txt",
+    "bytes": 11358,
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
     "path": "legal/android/okhttp-4.12.0/okhttp3/internal/publicsuffix/NOTICE",
     "bytes": 218,
     "sha256": "8a9c58fbded5ea3474315e4a9824ca8b1486098a1a03e897e0b19419d5e1876a"
+  },
+  {
+    "path": "legal/android/okio-3.6.0/LICENSE.txt",
+    "bytes": 11358,
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "path": "legal/android/xz-1.10/LICENSE",
+    "bytes": 663,
+    "sha256": "1e77ef26cee5216d6531e49cbf2f6111a0270dc7b322fc65477063c5aff88766"
   },
   {
     "path": "legal/libtorrent-LICENSE.txt",

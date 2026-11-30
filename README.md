@@ -66,7 +66,7 @@ node tools/test_cloud_flow.cjs
 
 ## 安卓源码与验证
 
-原生 Java 工程位于 `android/`，包名 `cn.playhub.launcher`，最低 Android 8.0（API 26），compile/target SDK 35，使用 JDK 17。Gradle Wrapper 与依赖版本均固定；具体制品摘要见 `android/dependencies.lock.json` 与 `android/app/build.gradle`。已从依赖制品提取到的第三方声明见 `legal/android/`；该目录尚非全部依赖的完整许可清单，不能据此声称已完成后续二进制分发的全部许可核验。
+原生 Java 工程位于 `android/`，包名 `cn.playhub.launcher`，最低 Android 8.0（API 26），compile/target SDK 35，使用 JDK 17。Gradle Wrapper 与依赖版本均固定；具体制品摘要见 `android/dependencies.lock.json` 与 `android/app/build.gradle`。`android/app/build.gradle` 显式声明依赖的第三方声明已整理到 `legal/android/`，来源与取法见同目录 `PROVENANCE.md`；AAR 内原生 libtorrent 组件、Gradle/AGP 及其传递依赖的声明仍未逐项收录。
 
 在 Windows 上可使用独立验证工具（需自行安装 Android SDK/build-tools 35.0.0 与 JDK 17，不修改系统环境变量）：
 
