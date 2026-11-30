@@ -97,7 +97,8 @@ class DownloadManager(QObject):
                     if web is None and public_release_url(f.url):
                         result = download_release(f, root, stop, self.limiter, tick,
                             mode=self.store.data.get('github_mode', 'origin'),
-                            mirror_ids=self.store.data.get('github_mirrors', ['ghproxy']),
+                            mirror_ids=list(self.store.data.get('github_mirrors', [])),
+                            extra_mirrors=list(self.store.data.get('github_custom_mirrors', [])),
                             on_route=lambda message: self.update(task, message=message))
                     else:
                         result = download_file(f, root, stop, self.limiter, tick, web)
@@ -129,6 +130,8 @@ class DownloadManager(QObject):
     def _extract_results(self, task, results, root, stop):
         from .install import install_archive, install_archives
         install=task.get('install') or {}
+        task['installation_succeeded']=False
+        task.pop('installed',None)
         archives=install_archives(results,root);packages=[];failures=[]
         for archive in archives:
             if stop.is_set():break
@@ -142,21 +145,39 @@ class DownloadManager(QObject):
             packages.append(installed);task.setdefault('owned_files',[]).extend(installed['files'])
         task['extracted_packages']=packages
         launches=[item for item in packages if item['executable']]
-        if len(launches)==1 and install.get('game_id') and not failures and not stop.is_set():
-            installed=launches[0];task['installed']=installed
+        platform=str((install.get('catalog_game') or {}).get('platform') or install.get('platform') or 'windows').lower()
+        if len(launches)==1 and install.get('game_id') and not failures and not stop.is_set() and platform=='windows':
+            from copy import deepcopy
+            from .game_update_policy import validate_installation, record_update_result
+            installed=launches[0]
+            if installed.get('game_id')!=install['game_id']:
+                raise DownloadError('安装结果与所选游戏不一致，保留原游戏库记录。')
+            manifest={**validate_installation(installed),'version':str(install.get('version') or ''),'task_id':task['id']}
             library=self.store.data['library']
-            game=next((g for g in library if g.get('id')==installed['game_id']),None)
+            game=next((g for g in library if g.get('id')==installed['game_id']
+                       and str(g.get('platform') or 'windows').lower()=='windows'),None)
+            old_game=deepcopy(game) if game is not None else None
             from .library_updates import catalog_snapshot
             snapshot=catalog_snapshot(install.get('catalog_game') or {})
             version=str(install.get('version') or '')
             baseline=version or str((game or {}).get('installed_version') or (game or {}).get('tracked_version') or (game or {}).get('version') or '')
-            fields={**snapshot,'id':installed['game_id'],'name':installed['name'],
+            fields={**snapshot,'id':installed['game_id'],'name':installed['name'],'platform':'windows',
                     'executable':installed['executable'],'install_directory':installed['directory'],
                     'installed_version':version,'tracked_version':baseline,'version':baseline,
+                    'installation_manifest':manifest,
                     'version_source':'download_install' if version else 'unknown'}
-            if game is not None:
-                fields['name']=game.get('custom_name') or game.get('name') or installed['name'];game.update(fields)
-            else:library.append(fields)
+            with self.lock:
+                if game is not None:
+                    fields['name']=game.get('custom_name') or game.get('name') or installed['name'];game.update(fields)
+                else:library.append(fields)
+                task['installed']=installed
+                task['installation_succeeded']=True
+                self.store.save()
+                try:
+                    record_update_result(self.store,task,old_game)
+                except Exception as exc:
+                    task['update_policy_error']=str(exc)
+                    self.store.save()
         text=('；已分别解压 '+str(len(packages))+' 个压缩包到 installed 目录') if archives else '；所选文件中未找到支持的压缩包（ZIP/7z/TAR/GZ/BZ2/XZ）'
         if packages and (len(launches)!=1 or failures or stop.is_set()):text+='；未自动登记启动项，可在游戏库手动选择'
         if failures:text+='；解压失败：'+'；'.join(failures)

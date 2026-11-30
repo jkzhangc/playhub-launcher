@@ -72,6 +72,9 @@ def main():
                 assert extracted['executable']==''
                 assert (Path(extracted['directory'])/'Game.exe').read_bytes()==b'non-executable archive smoke fixture'
                 assert window.property('themeColor')=='blue'
+                from playhub.catalog_platforms import catalog_for_platform
+                mixed={'games':[{'id':'same','name':'PC'},{'id':'same','name':'Android','platform':'android'}]}
+                assert [g['name'] for g in catalog_for_platform(mixed,'windows')['games']]==['PC']
                 from PySide6.QtWidgets import QComboBox,QTabWidget
                 window.show_page('store');app.processEvents()
                 for index in (1,2,0)*4:
@@ -104,6 +107,13 @@ def main():
                     if out:detail.grab().save(str(out/('game-changelog.png' if title=='更新日志' else 'game-author-notes.png')))
                 assert latest['author_notes'] in [w.text() for w in detail.findChildren(QLabel)]
                 detail.accept();app.processEvents()
+                from PySide6.QtWidgets import QMessageBox
+                def capture_retention():
+                    prompt=next(w for w in app.topLevelWidgets() if w.objectName()=='GameUpdateRetention')
+                    if out:prompt.grab().save(str(out/'game-update-retention.png'))
+                    next(w for w in prompt.buttons() if prompt.buttonRole(w)==QMessageBox.YesRole).click()
+                QTimer.singleShot(100,capture_retention)
+                assert window.ask_game_update_retention(old,latest)=='keep'
                 old['installed_version']='2.0';window.queue_changed()
                 assert window.library_update_dot.isHidden()
                 store.data['library']=original_library;window.catalog=original_catalog

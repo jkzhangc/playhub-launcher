@@ -4,12 +4,15 @@ import re
 
 CATALOG_FIELDS = ('id','name','source','source_type','sources','cover','category','summary',
                   'developer','version','platform','screenshots','description',
-                  'system_requirements','auto_install','changelog','author_notes')
+                  'system_requirements','auto_install','changelog','author_notes',
+                  'package_name','version_code')
 
 
 def catalog_entry(game, catalog):
     if game.get('local_only'):return None
-    return next((item for item in catalog if item.get('id') == game.get('id')),None)
+    platform=game.get('platform') or 'windows'
+    return next((item for item in catalog if item.get('id') == game.get('id')
+                 and (item.get('platform') or 'windows') == platform),None)
 
 
 def latest_details(game, catalog):

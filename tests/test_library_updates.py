@@ -79,7 +79,7 @@ class LibraryUiTests(unittest.TestCase):
         texts=[w.text() for w in detail.findChildren(QLabel)]
         self.assertIn('Current description 2.0',texts);self.assertNotIn('Current description 1.0',texts)
         self.assertEqual(detail.property('catalogVersion'),'2.0')
-        with patch.object(self.window,'resolve') as resolve:
+        with patch.object(self.window,'resolve') as resolve,patch.object(self.window,'ask_game_update_retention',return_value='keep'):
             detail.findChild(QPushButton,'DownloadGameVersion').click()
             self.assertEqual(resolve.call_args.args[0],'https://example.com/new-2.0.zip')
             self.assertEqual(resolve.call_args.kwargs['install']['version'],'2.0')

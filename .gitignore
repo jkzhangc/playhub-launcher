@@ -29,3 +29,14 @@ private/
 launch_studio.py
 admin.js
 tests/test_studio.py
+tests/test_platform_catalogs.py
+playhub/admin_policy.py
+# Android local SDK, caches and signing material
+local.properties
+android/.gradle/
+android/tools/deps/
+android/tools/compile_check/
+*.jks
+*.keystore
+*.p12
+*.password

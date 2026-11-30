@@ -273,7 +273,9 @@ class Launcher(QMainWindow):
         self.store_filter='全部';self.store_sort='recommended';self.library_filter='全部游戏';self.download_filter='全部任务';self.image_waiters={};self.image_failed=set()
         for path in (self.store.root/'catalog-cache.json',resource_dir()/'catalog/catalog.json'):
             try:
-                data=self.validate_catalog(json.loads(path.read_text('utf-8-sig')));self.catalog_meta=data;return data['games']
+                from .catalog_platforms import catalog_for_platform
+                data=self.validate_catalog(catalog_for_platform(json.loads(path.read_text('utf-8-sig')),'windows'))
+                self.catalog_meta=data;return data['games']
             except (OSError,ValueError,DownloadError):continue
         return []
 
@@ -411,7 +413,7 @@ class Launcher(QMainWindow):
         greeting='早上好' if datetime.now().hour<12 else '下午好' if datetime.now().hour<18 else '晚上好'
         self.heading(lay,greeting+'，'+(self.store.data['name'] or '玩家'),'好故事，值得再出发。今天也找一个喜欢的世界。','WELCOME BACK')
         top=QHBoxLayout();top.setSpacing(18);top.addWidget(self.hero(),3);queue,ql=panel();queue.setMinimumWidth(245);queue.setMaximumWidth(315);ql.addLayout(row(label('下载队列','SectionTitle'),1,label(str(len(self.manager.tasks))+' 项任务','Muted')));self.home_queue=QVBoxLayout();ql.addLayout(self.home_queue);ql.addStretch();ql.addWidget(button('查看所有下载',lambda:self.show_page('downloads')));top.addWidget(queue,1);lay.addLayout(top);self.refresh_home_queue()
-        self.section(lay,'继续你的冒险','全部游戏',lambda:self.show_page('library'));self.cards(lay,self.store.data['library'][:4],library=True,columns=4)
+        self.section(lay,'继续你的冒险','全部游戏',lambda:self.show_page('library'));self.cards(lay,self.pc_library()[:4],library=True,columns=4)
         self.section(lay,'为你发现','探索商店',lambda:self.show_page('store'));self.cards(lay,self.recommended_games()[:4],columns=4)
 
     def recommended_games(self):
@@ -433,7 +435,7 @@ class Launcher(QMainWindow):
             self.home_queue.addLayout(row(label(task['title']),1,label(self.task_status(task),'Muted')));bar=self.task_bar(task);self.home_queue.addWidget(bar);self.home_queue.addWidget(label(human_bytes(task.get('done',0))+' · '+human_bytes(task.get('speed',0))+'/s','Muted'))
 
     def refresh_library_indicators(self):
-        states=[(game,update_status(game,self.catalog)) for game in self.store.data['library']]
+        states=[(game,update_status(game,self.catalog)) for game in self.pc_library()]
         available=[item for item,state in states if state['available']]
         signature=tuple((game.get('id'),state['code'],state['current'],state['latest'],game.get('executable',''),game.get('name','')) for game,state in states)
         changed=signature!=self._library_update_signature;self._library_update_signature=signature
@@ -471,6 +473,10 @@ class Launcher(QMainWindow):
         self.store.save();self.refresh_library_indicators();self.refresh_open_details()
         if self.route in ('library','home'):self.show_page(self.route)
         self.notify('已按你的确认登记本地版本：'+version)
+
+    def pc_library(self):
+        # Old mixed libraries stay on disk, but Android items never enter the PC UI.
+        return [game for game in self.store.data['library'] if (game.get('platform') or 'windows')=='windows']
 
     def library_installed(self,game):
         path=game.get('executable','');return bool(path and Path(path).is_file() and Path(path).suffix.lower()=='.exe')
@@ -540,14 +546,44 @@ class Launcher(QMainWindow):
         if route and self.route==route:self.show_page(route)
 
     def download_game(self,game,source=None):
+        if (game.get('platform') or 'windows')!='windows':
+            self.notify('此为安卓游戏，请在安卓启动器中下载和安装。');return
         sources=[item for item in game.get('sources',[]) if isinstance(item,dict) and item.get('url')]
         selected=source or (sources[0] if sources else {'url':game.get('source',''),'type':game.get('source_type','auto')})
         if not selected.get('url'):self.notify('管理员尚未配置此游戏的下载来源。');return
         configured=next((item for item in self.catalog if item['id']==game['id']),game);executable=configured.get('executable','')
         if executable and Path(executable).is_absolute():executable=''
         install={'game_id':game['id'],'name':game['name'],'executable':executable,'enabled':bool(configured.get('auto_install',True)),
-                 'version':str(game.get('version') or ''),'catalog_game':catalog_snapshot(game)}
+                 'version':str(configured.get('version') or ''),'catalog_game':catalog_snapshot(configured)}
+        local=next((item for item in self.pc_library() if item.get('id')==game['id']),None)
+        if local and self.library_installed(local) and update_status(local,[configured])['available']:
+            choice=self.ask_game_update_retention(local,configured)
+            if choice is None:return
+            try:
+                from .game_update_policy import make_update_plan
+                plan=make_update_plan(local,self.manager.tasks,choice)
+            except (DownloadError,OSError,ValueError) as exc:
+                self.notify(str(exc));return
+            install['update_plan']=plan
+            if choice=='cleanup' and not plan['cleanup_available']:
+                QMessageBox.information(self,'旧版无法安全清理',
+                    '新版本仍可下载，但旧版将保留。'+chr(10)+plan['reason']+
+                    chr(10)+'不会猜测文件归属，也不会删除存档或手动导入的游戏。')
         self.resolve(selected['url'],selected.get('type','auto'),selected.get('password',''),title=game['name'],install=install)
+
+    def ask_game_update_retention(self,local,latest):
+        dialog=QMessageBox(self);dialog.setObjectName('GameUpdateRetention')
+        dialog.setWindowTitle('更新游戏 · 是否备份旧版本？');dialog.setTextFormat(Qt.PlainText)
+        dialog.setText(local['name']+'：'+str(local.get('installed_version') or local.get('version') or '未知')+' → '+str(latest.get('version') or '未知'))
+        dialog.setInformativeText('更新完成后是否备份旧版本？'+chr(10)+
+            '是：保留原目录中的旧版，不删除。'+chr(10)+
+            '否：新版成功安装后清理旧版；会先展示完整文件清单，确认后备份并移入回收站。'+chr(10)+
+            '取消：不开始更新。新版失败时始终保留旧版；存档、修改过的文件及未知文件不处理。')
+        yes=dialog.addButton('是，保留旧版',QMessageBox.YesRole)
+        no=dialog.addButton('否，更新成功后清理',QMessageBox.NoRole)
+        cancel=dialog.addButton('取消更新',QMessageBox.RejectRole)
+        dialog.setDefaultButton(yes);dialog.setEscapeButton(cancel);dialog.exec()
+        return 'keep' if dialog.clickedButton()==yes else 'cleanup' if dialog.clickedButton()==no else None
 
     def detail(self,g):
         dlg=QDialog(self);dlg.setObjectName('GameDetail');dlg.resize(1110,810);dlg.setMinimumSize(880,640)
@@ -562,7 +598,7 @@ class Launcher(QMainWindow):
 
     def populate_game_detail(self,dlg):
         fallback=dlg.detail_fallback
-        local=next((item for item in self.store.data['library'] if item['id']==fallback['id']),None)
+        local=next((item for item in self.pc_library() if item['id']==fallback['id']),None)
         g=latest_details(local or fallback,self.catalog)
         check=update_status(local,self.catalog) if local else None
         dlg.setWindowTitle(g['name']+' · 游戏详情');dlg.setProperty('catalogVersion',str(g.get('version','')))
@@ -599,13 +635,15 @@ class Launcher(QMainWindow):
         self.add_library(game)
 
     def add_library(self,g):
-        if any(x.get('id')==g['id'] for x in self.store.data['library']):self.notify('已经在你的游戏库中。');return
+        if (g.get('platform') or 'windows')!='windows':
+            self.notify('安卓游戏使用独立商店与游戏库。');return
+        if any(x.get('id')==g['id'] for x in self.pc_library()):self.notify('已经在你的游戏库中。');return
         latest=latest_details(g,self.catalog)
         self.store.data['library'].append({**catalog_snapshot(latest),'executable':'','tracked_version':str(latest.get('version') or '')})
         self.store.save();self.refresh_library_indicators();self.refresh_open_details();self.notify('已加入我的游戏库。')
 
     def library_page(self,lay):
-        self.heading(lay,'我的游戏库','你的世界，在这里相遇。已收藏 '+str(len(self.store.data['library']))+' 款游戏。','YOUR COLLECTION')
+        self.heading(lay,'我的游戏库','你的世界，在这里相遇。已收藏 '+str(len(self.pc_library()))+' 款电脑游戏。','YOUR COLLECTION')
         check_button=button('正在检查…' if getattr(self,'catalog_loading',False) else '检查游戏更新',lambda:self.check_library_updates())
         check_button.setObjectName('CheckLibraryUpdates');check_button.setEnabled(not getattr(self,'catalog_loading',False))
         lay.addLayout(row(button('导入本地游戏',self.import_game),check_button,1))
@@ -614,7 +652,7 @@ class Launcher(QMainWindow):
         for name in ('全部游戏','有更新','已安装','下载中'):
             control=button(name,lambda checked=False,value=name:self.set_view_filter('library_filter',value,'library'));control.setObjectName('Filter');control.setCheckable(True);control.setChecked(self.library_filter==name);tabs.addWidget(control)
         tabs.addStretch();lay.addLayout(tabs)
-        games=[game for game in self.store.data['library'] if self.library_filter=='全部游戏' or (self.library_filter=='有更新' and update_status(game,self.catalog)['available']) or (self.library_filter=='已安装' and self.library_installed(game)) or (self.library_filter=='下载中' and any(t['status'] in ('queued','downloading','installing','paused','auth_required') for t in self.game_tasks(game)))]
+        games=[game for game in self.pc_library() if self.library_filter=='全部游戏' or (self.library_filter=='有更新' and update_status(game,self.catalog)['available']) or (self.library_filter=='已安装' and self.library_installed(game)) or (self.library_filter=='下载中' and any(t['status'] in ('queued','downloading','installing','paused','auth_required') for t in self.game_tasks(game)))]
         if not games and self.library_filter=='有更新':
             self.empty(lay,'当前没有已确认的新版本','未知版本的游戏请先在管理中登记本地版本；检查失败时保留缓存结果。')
         else:self.cards(lay,games,library=True,columns=3)
@@ -625,6 +663,8 @@ class Launcher(QMainWindow):
         rename=menu.addButton('改名',QMessageBox.ActionRole)
         folder=menu.addButton('打开游戏目录',QMessageBox.ActionRole)
         version_button=menu.addButton('登记本地版本',QMessageBox.ActionRole)
+        backups_button=menu.addButton('查看保留旧版',QMessageBox.ActionRole)
+        backups_button.setEnabled(bool(game.get('backup_versions')))
         remove=menu.addButton('从游戏库移除',QMessageBox.ActionRole)
         menu.addButton(QMessageBox.Cancel)
         location=game.get('install_directory') or (str(Path(game['executable']).parent) if game.get('executable') else '')
@@ -635,9 +675,15 @@ class Launcher(QMainWindow):
             if ok and name.strip():
                 game['name']=name.strip()[:100];game['custom_name']=game['name'];self.store.save();self.refresh_library_indicators();self.show_page(self.route)
         elif chosen==version_button:self.register_library_version(game)
+        elif chosen==backups_button:
+            records=game.get('backup_versions',[])
+            text=chr(10)+chr(10)
+            QMessageBox.information(self,'保留旧版记录',text.join(
+                '版本 '+str(item.get('version') or '未知')+' · '+('已回收，有校验备份' if item.get('status')=='recycled' else '保留原目录')+
+                chr(10)+str(item.get('directory') or item.get('executable') or '') for item in records))
         elif chosen==folder:QDesktopServices.openUrl(QUrl.fromLocalFile(location))
         elif chosen==remove and QMessageBox.question(self,'移除游戏条目','仅移除本地游戏库记录，保留游戏文件、下载任务和商店条目。确定移除？',QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:
-            self.store.data['library']=[item for item in self.store.data['library'] if item['id']!=game['id']]
+            self.store.data['library']=[item for item in self.store.data['library'] if item['id']!=game['id'] or (item.get('platform') or 'windows')!='windows']
             self.store.save();self.refresh_library_indicators();self.refresh_open_details();self.show_page(self.route);self.notify('已移除游戏条目，文件未改动。')
 
     def import_game(self):
@@ -858,6 +904,13 @@ class Launcher(QMainWindow):
         self.choose_files([entry],title=entry.path,web=web)
 
     def queue_changed(self):
+        pending=[task for task in self.manager.tasks if task.get('status')=='complete'
+                 and (task.get('old_version_cleanup') or {}).get('status')=='pending']
+        for task in pending:
+            cleanup=task['old_version_cleanup']
+            if not cleanup.get('prompted'):
+                cleanup['prompted']=True;self.store.save()
+                QTimer.singleShot(0,lambda item=task:self.confirm_old_version_cleanup(item))
         library_changed=self.refresh_library_indicators()
         if library_changed:
             self.refresh_open_details()
@@ -865,6 +918,33 @@ class Launcher(QMainWindow):
                 self.show_page(self.route);return
         if self.route=='downloads':self.refresh_downloads()
         elif self.route=='home':self.refresh_home_queue()
+
+    def confirm_old_version_cleanup(self,task):
+        if getattr(self,'_old_cleanup_busy',False):return
+        from .game_update_policy import prepare_cleanup, execute_cleanup
+        try:files=prepare_cleanup(self.store,task)
+        except DownloadError as exc:
+            self.notify('新版本已安装，旧版保留：'+str(exc));return
+        if not files:return
+        dialog=QDialog(self);dialog.setWindowTitle('确认清理旧版程序文件');dialog.resize(780,520)
+        layout=QVBoxLayout(dialog)
+        warning=label('⚠️ 此操作非常危险，可能导致不可逆的数据丢失！')
+        font=warning.font();font.setBold(True);warning.setFont(font);warning.setStyleSheet('color:#c00000;');layout.addWidget(warning)
+        layout.addWidget(label('新版已成功登记。仅处理以下旧版程序文件；未知文件与存档保留。先逐批备份校验，再移入回收站，每批最多10个文件。旧版快捷方式可能失效；取消将保留旧版。','Notice'))
+        paths=QTextEdit();paths.setReadOnly(True);paths.setPlainText(chr(10).join(files));layout.addWidget(paths,1)
+        layout.addWidget(label('备份位置：'+str(self.store.root/'recycle-backups')+'。回收不会立即释放原磁盘空间。','Muted'))
+        layout.addLayout(row(1,button('保留旧版',dialog.reject),button('确认备份并回收清单文件',dialog.accept,True)))
+        if dialog.exec()!=QDialog.Accepted:
+            self.notify('新版本已安装；按你的选择继续保留旧版。');return
+        self._old_cleanup_busy=True;self.notify('正在备份并校验旧版文件，随后分批回收…')
+        def done(result):
+            self._old_cleanup_busy=False
+            text='旧版程序文件已备份并移入回收站。' if result.get('status')=='complete' else '清理已停止，剩余旧版保留：'+str(result.get('error',''))
+            self.notify(text)
+            if self.route=='downloads':self.refresh_downloads()
+        def failed(message):
+            self._old_cleanup_busy=False;self.notify('旧版清理停止，保留剩余文件：'+str(message))
+        self.job(lambda:execute_cleanup(self.store,task,confirmed=True),done,failed)
 
     def task_status(self,task):
         return {'queued':'等待中','downloading':'下载中','installing':'安全解压中','paused':'已暂停','complete':'已完成','error':'失败','auth_required':'需要授权'}.get(task['status'],task['status'])
@@ -897,6 +977,11 @@ class Launcher(QMainWindow):
             elif task['status'] in ('downloading','queued'):actions.addWidget(button('暂停',lambda checked=False,i=task['id']:self.manager.pause(i)))
             elif task['status']=='auth_required' and task['id'] in self.pending_cloud:actions.addWidget(button('登录并继续',lambda checked=False,i=task['id']:self.resume_cloud_task(i)))
             elif task['status'] in ('paused','error','auth_required'):actions.addWidget(button('继续 / 重试',lambda checked=False,i=task['id']:self.manager.resume(i)))
+            cleanup=task.get('old_version_cleanup') or {}
+            if task['status']=='complete' and cleanup.get('status')=='pending':
+                actions.addWidget(button('确认清理旧版',lambda checked=False,item=task:self.confirm_old_version_cleanup(item)))
+                if cleanup.get('error'):bl.addWidget(label('旧版保留：'+str(cleanup['error']),'Muted'))
+            if task.get('retained_versions'):bl.addWidget(label('旧版保留记录：'+str(len(task['retained_versions']))+' 项；可在游戏库管理中查看。','Muted'))
             if task['status']=='complete' and task.get('results'):
                 extract=button('解压已下载文件',lambda checked=False,i=task['id']:self.extract_downloaded_task(i))
                 extract.setObjectName('ExtractDownloadedTask');actions.addWidget(extract)
@@ -995,15 +1080,85 @@ class Launcher(QMainWindow):
         ll.addWidget(label('百度网盘、夸克：登录入口已接入；是否能下载取决于平台网页权限/会员/专用客户端要求，尚未用你的文件实测。蓝奏云：已通过你提供的文件下载测试。','Muted'));lay.addWidget(login)
         repo,rl=panel();rl.addWidget(label('GitHub 商店配置'));self.catalog_url=QLineEdit(self.store.data.get('catalog_url',''));self.catalog_url.setPlaceholderText('已审核的商店 catalog.json HTTPS 地址');self.repository=QLineEdit(self.store.data.get('repository',''));self.repository.setPlaceholderText('所有者/启动器仓库名');rl.addWidget(self.catalog_url);rl.addWidget(self.repository);rl.addWidget(button('保存远程配置',self.save_remote));lay.addWidget(repo)
         delivery,dl=panel();dl.addWidget(label('GitHub 下载加速与回退'));self.github_mode=QComboBox();self.github_mode.setObjectName('GitHubDownloadMode')
-        for text,value in [('源站优先，持续慢速自动切换（默认）','smart'),('仅 GitHub 源站','origin'),('下载前短测速，选择较快线路','auto'),('镜像优先，失败回退源站','mirror')]:self.github_mode.addItem(text,value)
-        self.github_mode.setCurrentIndex(max(0,self.github_mode.findData(self.store.data.get('github_mode','origin'))));dl.addWidget(self.github_mode);dl.addWidget(label('自动模式每个来源最多读取 1 MiB 样本；当前可选第三方线路 GH-Proxy。只对 GitHub 官方 API 提供 SHA-256 的公开 Release 附件启用镜像。无参考哈希、网盘 Cookie 和带 Token 的链接不发给镜像。','Notice'));dl.addWidget(button('保存下载线路',self.save_github_delivery,True));dl.addLayout(row(button('读取 GitHub Release 文件清单',self.github_release_dialog),button('查看本机完整测速记录',self.show_benchmark),1));lay.addWidget(delivery)
+        from .github_delivery import MIRROR_REGISTRY, selected_mirrors
+        from .mirror_nodes import approved_registry
+        for text,value in [('源站优先，持续慢速自动切换','smart'),('仅 GitHub 源站（新安装默认）','origin'),('下载前短测速，选择较快线路','auto'),('镜像优先，失败回退源站','mirror')]:self.github_mode.addItem(text,value)
+        self.github_mode.setCurrentIndex(max(0,self.github_mode.findData(self.store.data.get('github_mode','origin'))));dl.addWidget(self.github_mode)
+        dl.addWidget(label('勾选并保存后才允许访问对应第三方。按勾选保存的顺序尝试；新增线路默认不勾选，不改变旧设置。','Muted'))
+        selected=selected_mirrors(self.store.data.get('github_mirrors',[]));self.github_mirror_checks={}
+        for key,service in MIRROR_REGISTRY.items():
+            text=service['name']+' · '+service.get('note',service['url'])
+            if service['kind']=='manual':
+                dl.addWidget(label(text,'Muted'))
+                if service['url']:
+                    dl.addWidget(button('打开 '+service['name']+' 服务入口',lambda checked=False,url=service['url']:QDesktopServices.openUrl(QUrl(url))))
+                if key=='akams':dl.addWidget(button('从Akams导入节点',self.import_akams_dialog))
+                continue
+            check=QCheckBox(text);check.setObjectName('GitHubMirror_'+key);check.setChecked(key in selected and not service.get('unavailable'));check.setEnabled(not service.get('unavailable'))
+            self.github_mirror_checks[key]=check;dl.addWidget(check)
+        for key,(name,prefix) in approved_registry(self.store.data.get('github_custom_mirrors',[])).items():
+            check=QCheckBox(name+' · '+urlsplit(prefix).hostname);check.setObjectName('GitHubMirror_'+key);check.setChecked(key in self.store.data.get('github_mirrors',[]));self.github_mirror_checks[key]=check;dl.addWidget(check)
+        dl.addWidget(label('导入仅只读固定 Akams 首页与同站脚本，不发送文件地址或认证信息、不访问发现的节点。新域名需逐项勾选并确认后才保存授权。','Muted'))
+        dl.addWidget(label('短测速每个来源最多读取 256 KiB，不代表可用性保证。仅可信 SHA-256 的公开 Release 附件走镜像；Token、Cookie、私有链接及 API 不交给代理。TUNA 仅覆盖已收录项目，404 会正常回退。','Notice'))
+        dl.addWidget(button('保存下载线路',self.save_github_delivery,True));dl.addLayout(row(button('读取 GitHub Release 文件清单',self.github_release_dialog),button('查看本机完整测速记录',self.show_benchmark),1));lay.addWidget(delivery)
 
     def save_github_delivery(self):
+        from .github_delivery import mirror_hosts
         mode=self.github_mode.currentData()
-        if mode!='origin' and self.store.data.get('github_mode','origin')=='origin':
-            answer=QMessageBox.question(self,'启用第三方镜像？','公开 Release 的地址和访问 IP 会被第三方镜像看到。镜像仅作为不可信传输，完成后核对 GitHub 官方 SHA-256，不向其发送令牌、Cookie 或密码。是否启用？')
+        old=self.store.data.get('github_mirrors',[])
+        old=[key for key in old if isinstance(key,str)] if isinstance(old,list) else []
+        checks=self.github_mirror_checks
+        selected=list(dict.fromkeys(key for key in old if key not in checks or checks[key].isChecked()))
+        selected.extend(key for key,check in checks.items() if check.isChecked() and key not in selected)
+        confirmed=self.store.data.get('github_mirror_hosts_confirmed',[])
+        confirmed=set(host for host in confirmed if isinstance(host,str)) if isinstance(confirmed,list) else set()
+        extra=self.store.data.get('github_custom_mirrors',[])
+        if self.store.data.get('github_mode','origin')!='origin':confirmed.update(mirror_hosts(old,extra_mirrors=extra))
+        hosts=mirror_hosts(selected,extra_mirrors=extra);added=hosts-confirmed
+        if added:
+            answer=QMessageBox.question(self,'确认新增第三方镜像？','公开 Release 地址和访问 IP 将对这些新增第三方可见：\n'+ '\n'.join(sorted(added))+'\n镜像是不可信传输，仅使用可信 SHA-256 校验；不发送令牌、Cookie、密码或私有/API 地址。保存即授权所选线路，是否继续？')
             if answer!=QMessageBox.Yes:return
-        self.store.data['github_mode']=mode;self.store.save();self.notify('GitHub 下载线路已保存。单文件最多按允许线路各尝试一次，不会循环重试。')
+        self.store.data.update(github_mode=mode,github_mirrors=selected,github_mirror_hosts_confirmed=sorted(confirmed|hosts))
+        self.store.save();self.notify('GitHub 模式及所选线路已保存。按允许顺序有限回退；smart 模式最后可再尝试一次源站。')
+
+    def import_akams_dialog(self):
+        from .mirror_nodes import import_akams_nodes, approved_registry, node_record, MAX_NODES
+        if getattr(self,'akams_import_running',False):return
+        self.akams_import_running=True
+        self.notify('正在只读 Akams 首页与同站静态脚本；不会发送文件地址，也不会自动访问发现的节点。')
+        def done(nodes):
+            self.akams_import_running=False
+            current=approved_registry(self.store.data.get('github_custom_mirrors',[]))
+            dlg=QDialog(self);dlg.setWindowTitle('Akams 节点预览 · 尚未授权');dlg.resize(720,560)
+            layout=QVBoxLayout(dlg);layout.addWidget(label('仅勾选你愿意信任其传输的域名；列表名称来自第三方，不代表官方推荐。新发现节点默认不选。','Notice'))
+            scroll=QScrollArea();scroll.setWidgetResizable(True);body=QWidget();items=QVBoxLayout(body);checks=[]
+            for node in nodes:
+                record=node_record(node['host']);choice=QCheckBox(node['name']+' · '+node['host']);choice.setChecked(False)
+                choice.setToolTip(record['prefix']);choice.setObjectName('AkamsNode_'+node['host'])
+                if record['id'] in current:choice.setText(choice.text()+'（已导入）');choice.setEnabled(False)
+                items.addWidget(choice);checks.append((choice,record))
+            items.addStretch();scroll.setWidget(body);layout.addWidget(scroll,1)
+            def approve():
+                selected=[record for choice,record in checks if choice.isChecked() and record['id'] not in current]
+                if not selected:self.notify('请先勾选要批准的新域名；未新增任何节点。');return
+                if len(current)+len(selected)>MAX_NODES:self.notify('自定义节点最多保存 '+str(MAX_NODES)+' 个，请减少选择。');return
+                warning=QMessageBox(self);warning.setWindowTitle('确认新增第三方下载域名');warning.setIcon(QMessageBox.Warning);warning.setTextFormat(Qt.PlainText)
+                warning.setText('确认允许以下域名参与测速和下载？公开文件地址与访问 IP 会被这些第三方看到。不会发送认证信息；最终必须匹配可信 SHA-256。列表以后增加的其他域名不会自动获准。\n\n'+'\n'.join(record['prefix'] for record in selected))
+                warning.setStandardButtons(QMessageBox.Yes|QMessageBox.No);warning.setDefaultButton(QMessageBox.No)
+                if warning.exec()!=QMessageBox.Yes:return
+                records=[node_record(urlsplit(prefix).hostname) for _,prefix in current.values()]+selected
+                allowed=list(self.store.data.get('github_mirrors',[]))
+                for record in selected:
+                    if record['id'] not in allowed:allowed.append(record['id'])
+                confirmed=set(self.store.data.get('github_mirror_hosts_confirmed',[]))
+                confirmed.update(urlsplit(record['prefix']).hostname for record in selected)
+                self.store.data.update(github_custom_mirrors=records,github_mirrors=allowed,github_mirror_hosts_confirmed=sorted(confirmed));self.store.save();dlg.accept()
+                if self.route=='settings':self.show_page('settings')
+                self.notify('已保存 '+str(len(selected))+' 个明确批准的 Akams 节点；未执行测速或下载。')
+            layout.addLayout(row(1,button('取消',dlg.reject),button('确认所选域名',approve,True)));dlg.exec()
+        def failed(message):
+            self.akams_import_running=False;self.notify('Akams 导入失败：'+str(message)+'；已有批准列表保持不变。')
+        self.job(import_akams_nodes,done,failed)
 
     def show_benchmark(self):
         path=resource_dir()/'validation/github-large-benchmark.json'
@@ -1063,10 +1218,16 @@ class Launcher(QMainWindow):
         if not quiet:self.notify(self.library_check_message)
         if self.route=='library':self.show_page('library')
         def fetch():
-            data=self.validate_catalog(WebClient().json(u));path=self.store.root/'catalog-cache.json';temporary=path.with_suffix('.tmp');temporary.write_text(json.dumps(data,ensure_ascii=False,indent=2),'utf-8');os.replace(temporary,path);return data
+            from .catalog_platforms import catalog_for_platform
+            return self.validate_catalog(catalog_for_platform(WebClient().json(u),'windows'))
         def done(data):
             if u!=(self.store.data.get('catalog_url') or self.DEFAULT_CATALOG_URL):
                 self.catalog_loading=False;return
+            path=self.store.root/'catalog-cache.json';temporary=path.with_suffix('.tmp')
+            try:
+                temporary.write_text(json.dumps(data,ensure_ascii=False,indent=2),'utf-8');os.replace(temporary,path)
+            except OSError as exc:
+                failed('无法保存商店缓存：'+str(exc));return
             self.catalog_loading=False;self.catalog_meta=data;self.catalog=data['games'];self.catalog_base=u;self.image_failed.clear()
             self.catalog_checked_monotonic=time.monotonic()
             count=sum(update_status(game,self.catalog)['available'] for game in self.store.data['library'])
@@ -1109,8 +1270,8 @@ class Launcher(QMainWindow):
         if getattr(self,'update_check_running',False):return
         self.update_check_running=True
         repo=self.store.data.get('repository') or OFFICIAL_REPOSITORY
-        mode=self.store.data.get('github_mode','smart')
-        mirrors=self.store.data.get('github_mirrors',['ghproxy']) if mode!='origin' else []
+        mode=self.store.data.get('github_mode','origin')
+        mirrors=self.store.data.get('github_mirrors',[]) if mode!='origin' else []
         def done(result):
             self.update_check_running=False
             tag,line,entry,verified=result

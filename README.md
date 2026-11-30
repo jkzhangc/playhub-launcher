@@ -1,6 +1,15 @@
 # PlayHub Launcher
 
-Python / PySide6 原生 Windows x64 游戏启动器，当前源码版本 **0.2.9 Alpha**。本项目沿用主页、商店、游戏库和下载管理布局；游戏内容由官方商店清单维护，不展示虚构评分。
+Python / PySide6 原生 Windows x64 游戏启动器与原生 Java 安卓客户端，当前源码版本 **0.3.2 Alpha**。游戏内容由官方商店清单维护，不展示虚构评分。
+
+## 0.3.2 更新
+
+- 双端新增 GitHub 文件镜像选择、短测速、失败回退，以及 Akams 节点导入和逐域名确认。默认仅用源站；新增远端节点不会自动批准。
+- 只有带可信 SHA-256 的公开 Release 附件可走镜像，不向镜像发送令牌、Cookie、登录请求或官方 API 请求；不同线路的续传片段独立保存。
+- GH-Proxy、GHProxy.net、GHFast 提供可选线路；gitclone、Gitee 为手动入口，TUNA 仅覆盖部分项目（安卓为手动目录）。实验入口不代表可用性保证。
+- 新增独立安卓商店和客户端；Raw 清单失败时尝试同仓库官方 Contents API，网络失败与空清单分开显示。调整首页、搜索、按钮和底部导航。
+- 双端更新前可选择保留旧版。选择不保留也必须等新版成功核实后再进入旧文件清理流程；保留 APK 不等于备份存档。
+- 验证记录：开发工作区 228 项 Python 测试无失败、1 项跳过；Android 118 项 JUnit 通过，独立 aapt2/javac/D8/L8 构建和签名检查通过。未宣称 Gradle 构建或安卓真机端到端测试通过。
 
 ## 0.2.9 更新
 
@@ -25,7 +34,7 @@ Python / PySide6 原生 Windows x64 游戏启动器，当前源码版本 **0.2.9
 - BitTorrent / 磁力：先获取元数据，再勾选文件；上传默认限速，下载完成停止。支持局域网发现及手动指定做种端 `IP:BT监听端口`；显式节点只在本次内存中保存，不扫描端口。Tracker 能回应不等于做种端可连接。
 - MediaFire：支持标准公开单文件分享的正常下载按钮；不执行脚本，不绕过密码、登录、验证码或付费限制，暂不支持文件夹。实际可用性取决于分享状态和网络。
 - 蓝奏云支持正常提取码/官方浏览器转接；坚果云保留所选文件与目录并提供官方授权续接，真实账号全链路仍需验证。百度、夸克提供官方入口，不承诺所有分享或专用客户端资源可直接下载。
-- GitHub 公开 Release 附件支持源站、短测速和 GHFast / GH-Proxy 备用线路；只有 GitHub 官方来源提供可信 SHA-256 时启用镜像。无固定速度保证，绝不向镜像发送管理员令牌或网盘会话。
+- GitHub 公开 Release 附件支持源站、短测速、已允许的固定线路及 Akams 节点；只有官方来源或可信管理员配置提供 SHA-256 时启用镜像。无固定速度保证，绝不向镜像发送管理员令牌或网盘会话。
 - 支持 ZIP、7z、TAR、TAR.GZ/TAR.BZ2/TAR.XZ，以及单文件 GZ/BZ2/XZ。内置 7z 解压依赖，不要求用户安装 7-Zip。RAR、加密包、分卷包、APK/JAR 和安装器不自动解压。
 - 已完成任务可点击「解压已下载文件」，先核对任务记录的大小和 SHA-256，再解压到新的 `installed` 子目录，无需重下。
 - 解压检查路径、链接、文件类型、重复路径、体积和磁盘空间；可以取消，不自动运行程序，不猜测 EXE，不覆盖原压缩包或旧游戏。
@@ -55,9 +64,23 @@ node tools/test_cloud_flow.cjs
 
 离屏自检使用独立目录，不执行游戏；覆盖页面、动效、7z 解压、更新红点和详情。公开仓库不含 Studio，相关私有测试不会要求其源码。CI 为手动触发，不会因为推送代码自动创建发行版。
 
+## 安卓源码与验证
+
+原生 Java 工程位于 `android/`，包名 `cn.playhub.launcher`，最低 Android 8.0（API 26），compile/target SDK 35，使用 JDK 17。Gradle Wrapper 与依赖版本均固定；具体制品摘要见 `android/dependencies.lock.json` 与 `android/app/build.gradle`。已从依赖制品提取到的第三方声明见 `legal/android/`；该目录尚非全部依赖的完整许可清单，不能据此声称已完成后续二进制分发的全部许可核验。
+
+在 Windows 上可使用独立验证工具（需自行安装 Android SDK/build-tools 35.0.0 与 JDK 17，不修改系统环境变量）：
+
+```bash
+python tools/build_android_local.py --sdk /path/to/android-sdk --jdk /path/to/jdk-17 --deps /path/to/dependencies --output /path/to/isolated-builds --compile-only --test
+```
+
+缺少已声明依赖时，可显式加 `--fetch` 从固定官方仓库下载。完整本地测试 APK 构建使用 `--execute --test`，并需要 desugar 依赖；构建输出必须与源码隔离，签名密钥和密码不得提交。该工具仅构建 Windows 本地测试包，不代替设备安装、网络与升级验证。`android/tools/test_local.py` 是另一套仅编译/单测工具，不生成可安装 APK。Gradle 常规构建可使用 `android/gradlew.bat :app:assembleDebug`，但本版本交付未宣称 Gradle 实际执行通过。
+
+安卓仍有可选加密提供器的 D8 构建警告，未完成真机验证；与电脑端尚非全部功能等价。
+
 ## 管理商店内容
 
-清单位于 `catalog/catalog.json`，由管理员在线维护；更新客户端源码不应覆盖该文件或已上传封面。默认地址：
+Windows 清单位于 `catalog/catalog.json`，Android 清单位于 `catalog/android.json`，平台分别为 `windows` 与 `android`，缺省旧数据按 Windows。由管理员在线维护；更新客户端源码不应覆盖清单或已上传封面。Windows 默认地址：
 
 `https://raw.githubusercontent.com/jkzhangc/playhub-launcher/main/catalog/catalog.json`
 
