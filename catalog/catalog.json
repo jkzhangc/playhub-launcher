@@ -1,38 +1,33 @@
 {
   "format": "playhub-catalog-v1",
-  "version": 29,
+  "version": 30,
   "games": [
     {
       "id": "1",
       "name": "野比大雄的生化危机l3d重制版",
       "developer": "剑客",
-      "version": "0.44",
+      "version": "0.47",
       "category": "arpg、类求生之路",
       "summary": "支持多人联机游玩的野生",
       "cover": "https://raw.githubusercontent.com/jkzhangc/playhub-launcher/main/catalog/images/e2d43414664e3dcb588d9734.png",
-      "executable": "l3dre_v0.44.exe",
+      "executable": "l3dre_v0.47.exe",
       "description": "野比大雄的生化危机l3d重制版。使用godot制作。除了还原游戏机制外，还增加多人联机等新模式和机制。优化了原版一些操作和机制。",
-      "changelog": "",
-      "author_notes": "手机端请在qq群1125775141下载",
+      "changelog": "更新新战役：死亡岛。优化多人模式体验。优化视听体验。具体更新日志请查看游戏内更新日志",
+      "author_notes": "有什么bug请在qq群1125775141反馈，感谢游玩！",
       "screenshots": [],
       "system_requirements": "",
       "platform": "windows",
       "auto_install": true,
       "sources": [
         {
+          "label": "坚果云",
           "type": "nutstore",
-          "url": "https://www.jianguoyun.com/p/DSU8pZgQgZ_NDhj1yrEGIAA",
-          "label": "坚果云"
+          "url": "https://www.jianguoyun.com/p/DSU8pZgQgZ_NDhj1yrEGIAA"
         },
         {
-          "type": "direct",
-          "url": "https://github.com/jkzhangc/playhub-launcher/releases/download/games-v1/l3dre_v0.44.7z",
-          "label": "GitHub 下载"
-        },
-        {
-          "type": "torrent",
-          "url": "magnet:?xt=urn:btih:8f4c10b6fbc96b2214fd10e90e23d1bea3f1692f&dn=l3dre_v0.44.7z&tr=udp%3a%2f%2ftracker.opentrackr.org%3a1337%2fannounce&tr=udp%3a%2f%2fopen.stealth.si%3a80%2fannounce&tr=udp%3a%2f%2ftracker.torrent.eu.org%3a451%2fannounce&tr=udp%3a%2f%2fopen.demonii.com%3a1337%2fannounce&tr=udp%3a%2f%2ftracker.qu.ax%3a6969%2fannounce&tr=udp%3a%2f%2ftracker-udp.gbitt.info%3a80%2fannounce&tr=udp%3a%2f%2ftracker.ducks.party%3a1984%2fannounce&tr=udp%3a%2f%2ftracker.corpscorp.online%3a80%2fannounce&tr=udp%3a%2f%2ftracker.bittor.pw%3a1337%2fannounce&tr=udp%3a%2f%2ftracker.nyaa.vc%3a6969%2fannounce&tr=http%3a%2f%2ftracker.dler.com%3a6969%2fannounce&tr=udp%3a%2f%2ftracker.gmi.gd%3a6969%2fannounce&tr=udp%3a%2f%2fexplodie.org%3a6969%2fannounce&tr=http%3a%2f%2ftracker.renfei.net%3a8080%2fannounce&tr=udp%3a%2f%2ftracker.peerfect.org%3a6969%2fannounce",
-          "label": "磁力下载"
+          "label": "GitHub 下载",
+          "type": "github",
+          "url": "https://github.com/jkzhangc/playhub-launcher/releases/download/games-v2/l3dre_v0.47.zip"
         }
       ],
       "source": "https://www.jianguoyun.com/p/DSU8pZgQgZ_NDhj1yrEGIAA",
