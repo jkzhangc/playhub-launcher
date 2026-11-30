@@ -1,6 +1,6 @@
 {
   "format": "playhub-catalog-v1",
-  "version": 31,
+  "version": 32,
   "games": [
     {
       "id": "1",
@@ -13,7 +13,7 @@
       "executable": "l3dre_v0.47.exe",
       "description": "野比大雄的生化危机l3d重制版。使用godot制作。除了还原游戏机制外，还增加多人联机等新模式和机制。优化了原版一些操作和机制。",
       "changelog": "更新新战役：死亡岛。优化多人模式体验。优化视听体验。具体更新日志请查看游戏内更新日志",
-      "author_notes": "有什么bug请在qq群1125775141反馈，感谢游玩！",
+      "author_notes": "有bug请在qq群1125775141反馈，感谢游玩！",
       "screenshots": [],
       "system_requirements": "",
       "platform": "windows",
